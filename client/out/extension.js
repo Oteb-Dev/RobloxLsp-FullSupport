@@ -15,59 +15,46 @@ const languageserver = require("./languageserver");
 const fetch = require("node-fetch");
 const path = require("path");
 const fs = require("fs");
-const fetchData = (url, handler, resolve) => __awaiter(void 0, void 0, void 0, function* () {
-    try {
-        fetch.default(url)
-            .then(res => res.text())
-            .then(body => handler(body))
-            .then(resolve);
+const fetchData = (url) => __awaiter(void 0, void 0, void 0, function* () {
+    const response = yield fetch.default(url);
+    if (!response.ok) {
+        throw new Error(`Request failed (${response.status} ${response.statusText}): ${url}`);
     }
-    catch (err) {
-        vscode.window.showErrorMessage(`Roblox LSP Error: ${err}`);
-        if (resolve != undefined) {
-            resolve();
-        }
-    }
+    return response.text();
 });
 function writeToFile(path, content) {
-    try {
-        fs.writeFileSync(path, content);
-    }
-    catch (err) {
-        vscode.window.showErrorMessage(`Roblox LSP Error: ${err}`);
-    }
+    fs.writeFileSync(path, content);
 }
 function updateRobloxAPI(context) {
-    fetchData('https://raw.githubusercontent.com/CloneTrooper1019/Roblox-Client-Tracker/roblox/version.txt', (lastVersion) => {
+    return __awaiter(this, void 0, void 0, function* () {
         try {
-            const currentVersion = fs.readFileSync(context.asAbsolutePath(path.join('server', 'api', 'version.txt')), 'utf8');
-            if (currentVersion != lastVersion) {
-                vscode.window.withProgress({
-                    location: vscode.ProgressLocation.Notification,
-                    title: 'Roblox LSP: Updating API',
-                    cancellable: false
-                }, () => __awaiter(this, void 0, void 0, function* () {
-                    return Promise.all([
-                        new Promise(resolve => {
-                            fetchData('https://raw.githubusercontent.com/CloneTrooper1019/Roblox-Client-Tracker/roblox/API-Dump.json', (data) => {
-                                writeToFile(context.asAbsolutePath(path.join('server', 'api', 'API-Dump.json')), data);
-                            }, resolve);
-                        }),
-                        new Promise(resolve => {
-                            fetchData('https://raw.githubusercontent.com/MaximumADHD/Roblox-Client-Tracker/roblox/api-docs/en-us.json', (data) => {
-                                writeToFile(context.asAbsolutePath(path.join('server', 'api', 'API-Docs.json')), data);
-                                resolve();
-                            });
-                        })
-                    ]);
-                })).then(() => {
-                    vscode.window.showInformationMessage(`Roblox LSP: Updated API (${lastVersion}). [View changes](https://maximumadhd.github.io/Roblox-API-History)`, "Reload VSCode").then((item) => __awaiter(this, void 0, void 0, function* () {
-                        if (item == "Reload VSCode") {
-                            vscode.commands.executeCommand('workbench.action.reloadWindow');
-                        }
-                    }));
-                });
-                writeToFile(context.asAbsolutePath(path.join('server', 'api', 'version.txt')), lastVersion);
+            const lastVersion = (yield fetchData('https://raw.githubusercontent.com/CloneTrooper1019/Roblox-Client-Tracker/roblox/version.txt')).trim();
+            if (!lastVersion) {
+                throw new Error('Roblox Client Tracker returned an empty version.');
+            }
+            const versionPath = context.asAbsolutePath(path.join('server', 'api', 'version.txt'));
+            const currentVersion = fs.readFileSync(versionPath, 'utf8').trim();
+            if (currentVersion == lastVersion) {
+                return;
+            }
+            yield vscode.window.withProgress({
+                location: vscode.ProgressLocation.Notification,
+                title: 'Roblox LSP: Updating API',
+                cancellable: false
+            }, () => __awaiter(this, void 0, void 0, function* () {
+                const [apiDump, apiDocs] = yield Promise.all([
+                    fetchData('https://raw.githubusercontent.com/CloneTrooper1019/Roblox-Client-Tracker/roblox/API-Dump.json'),
+                    fetchData('https://raw.githubusercontent.com/MaximumADHD/Roblox-Client-Tracker/roblox/api-docs/en-us.json')
+                ]);
+                JSON.parse(apiDump);
+                JSON.parse(apiDocs);
+                writeToFile(context.asAbsolutePath(path.join('server', 'api', 'API-Dump.json')), apiDump);
+                writeToFile(context.asAbsolutePath(path.join('server', 'api', 'API-Docs.json')), apiDocs);
+                writeToFile(versionPath, lastVersion);
+            }));
+            const item = yield vscode.window.showInformationMessage(`Roblox LSP: Updated API (${lastVersion}). [View changes](https://maximumadhd.github.io/Roblox-API-History)`, 'Reload VSCode');
+            if (item == 'Reload VSCode') {
+                vscode.commands.executeCommand('workbench.action.reloadWindow');
             }
         }
         catch (err) {

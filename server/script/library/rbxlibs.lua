@@ -611,6 +611,7 @@ function m.getClassNames()
                     end
                     if tag == "Service" then
                         m.Services[rbxClass.Name] = true
+                        m.RELEVANT_SERVICES[rbxClass.Name] = m.RELEVANT_SERVICES[rbxClass.Name] or "both"
                     end
                     if tag == "NotCreatable" then
                         notCreatable = true

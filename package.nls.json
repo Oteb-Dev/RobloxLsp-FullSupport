@@ -22,7 +22,7 @@
     "config.diagnostics.globals": "Defined global variables.\n",
     "config.diagnostics.neededFileStatus": "If you want to check only opened files, choice Opened; else choice Any.\n",
     "config.diagnostics.severity": "Modified diagnostic severity.\n",
-    "config.diagnostics.workspaceDelay": "Latency (milliseconds) for workspace diagnostics. When you start the workspace, or edit any file, the entire workspace will be re-diagnosed in the background. Set to negative to disable workspace diagnostics.",
+    "config.diagnostics.workspaceDelay": "Delay before workspace-wide diagnostics on startup, workspace reload, or diagnostic-setting changes. Later file edits are diagnosed individually. Set to negative to disable workspace-wide diagnostics.",
     "config.diagnostics.workspaceRate": "Workspace diagnostics run rate (%). Decreasing this value reduces CPU usage, but also reduces the speed of workspace diagnostics. The diagnosis of the file you are currently editing is always done at full speed and is not affected by this setting.",
     "config.hint.enable": "Enable inlay hints.",
     "config.hint.paramName": "Hint parameter names.",

@@ -122,7 +122,7 @@ local function tableCopy(source, target)
     return copy(source, target)
 end
 
-local function createLocal(key, effect, value, typeAnn)
+local function createLocal(key, effect, value, typeAnn, isConst)
     if not key then
         return nil
     end
@@ -130,6 +130,7 @@ local function createLocal(key, effect, value, typeAnn)
     key.effect = effect
     key.value  = value
     key.typeAnn = typeAnn
+    key.isConst = isConst or nil
     if value then
         key.range = value.finish
     elseif typeAnn then
@@ -807,6 +808,9 @@ local Defs = {
         return createCall(args, start, finish-1)
     end,
     IfExp = function (ifStart, ifFinish, ifExp, thenStart, thenFinish, thenExp, elseIfs, elseStart, elseFinish, elseExp, finish)
+        if ifExp and ifExp.type == 'local' then
+            ifExp.scopeFinish = thenExp.finish
+        end
         local obj = {
             type   = 'ifexp',
             start  = ifStart,
@@ -826,6 +830,9 @@ local Defs = {
         return obj
     end,
     ElseIfExp = function(ifStart, ifFinish, ifExp, thenStart, thenFinsih, thenExp, finish)
+        if ifExp and ifExp.type == 'local' then
+            ifExp.scopeFinish = thenExp.finish
+        end
         return {
             type   = 'elseifexp',
             start  = ifStart,
@@ -1404,7 +1411,7 @@ local Defs = {
         end
         return name
     end,
-    LocalFunction = function (start, name)
+    LocalFunction = function (start, isConst, name)
         if name.type == 'function' then
             PushError {
                 type = 'MISS_NAME',
@@ -1422,7 +1429,7 @@ local Defs = {
             return name
         end
 
-        local loc = createLocal(name, name.start, name.value)
+        local loc = createLocal(name, name.start, name.value, nil, isConst)
         loc.localfunction = true
         loc.vstart = name.value.start
         return name
@@ -1687,12 +1694,28 @@ local Defs = {
         name.typeAnn = typeAnn
         return name
     end,
-    Local = function (start, keys, values, finish)
+    ConditionLocal = function (start, isConst, name, typeAnn, value, finish)
+        if not name then
+            return
+        end
+        return createLocal(name, finish, value, typeAnn, isConst)
+    end,
+    Local = function (start, isConst, keys, values, finish)
+        if isConst then
+            local lastValue = values and values[#values]
+            if not lastValue or (#keys > #values and lastValue.type ~= 'call' and lastValue.type ~= 'varargs') then
+                PushError {
+                    type   = 'CONST_INIT',
+                    start  = start,
+                    finish = finish - 1,
+                }
+            end
+        end
         for i, key in ipairs(keys) do
             local typeAnn = key.typeAnn
             key.typeAnn = nil
             local value = getValue(values, i)
-            createLocal(key, finish, value, typeAnn)
+            createLocal(key, finish, value, typeAnn, isConst)
         end
         if values then
             for i = #keys+1, #values do

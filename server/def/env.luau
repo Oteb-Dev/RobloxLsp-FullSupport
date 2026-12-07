@@ -1,40 +1,55 @@
 type ENV = {
 	game: DataModel,
 	getmetatable: (t: table) -> table?,
-	error: (message: any, level: number?) -> (),
+	error: <T>(message: T, level: number?) -> never,
 	debug: {
 		info:
 			((thread: thread, level: number, options: string) -> ...any)
 			& ((functionOrLevel: function | number, options: string) -> ...any),
+		getinfo: ((func: function, options: string?) -> {[string]: any}) & ((level: number?, options: string?) -> {[string]: any}),
 		traceback:
 			((level: number?) -> string)
-			& ((message: string, level: number?) -> string)
-			& ((thread: thread, message: string, level: number?) -> string),
+			& ((message: string?, level: number?) -> string)
+			& ((thread: thread, message: string?, level: number?) -> string),
 		profilebegin: (label: string) -> (),
 		profileend: () -> (),
-		setmemorycategory: (tag: string) -> (),
+		getmemorycategory: () -> string,
+		setmemorycategory: (tag: string) -> string,
 		resetmemorycategory: () -> (),
+		dumpcodesize: () -> (),
+
+		-- // Debug
+		getconstant: (func: function, index: number) -> any,
+		getconstants: (func: function) -> {any},
+		setconstant: (func: function, index: number, value: any) -> (),
+        getupvalue: (func: function, index: number) -> any,
+        getupvalues: (func: function) -> {any},
+        setupvalue: (func: function, index: number, value: any) -> (),
+        getproto: (func: function, index: number, activated: boolean?) -> function,
+        getprotos: (func: function) -> {function},
+        getstack: (level: number, index: number?) -> any,
+        setstack: (level: number, index: number, value: any) -> (),
 	},
 	task: {
-		defer: (f: function | thread, ...any) -> any,
+		defer: (f: function | thread, ...any) -> thread,
 		desynchronize: () -> (),
-		spawn: (f: function | thread, ...any) -> any,
+		spawn: (f: function | thread, ...any) -> thread,
 		synchronize: () -> (),
-		delay: (sec: number?, f: function | thread, ...any) -> any,
+		delay: (sec: number, f: function | thread, ...any) -> thread,
 		wait: (sec: number?) -> number,
 		cancel: (thread: thread) -> ()
 	},
-	tonumber: (value: any, radix: number?) -> number,
+	tonumber: <T>(value: T, radix: number?) -> number?,
 	pcall: (f: function, ...any) -> (boolean, ...any),
 	Enum: Enums,
 	collectgarbage: (mode: string) -> number,
 	utf8: {
 		char: (code: number, ...number) -> string,
 		charpattern: string,
-		codes: (s: string) -> function,
+		codes: (s: string) -> (function, string, number),
 		codepoint: (s: string, i: number?, j: number?) -> (number, ...number),
 		len: (s: string, i: number?, j: number?) -> (number?, number?),
-		offset: (s: string, n: number?, i: number?) -> number,
+		offset: (s: string, n: number?, i: number?) -> number?,
 		graphemes: (str: string, i: number?, j: number?) -> function,
 		nfcnormalize: (str: string) -> string,
 		nfdnormalize: (str: string) -> string,
@@ -90,7 +105,7 @@ type ENV = {
 		insert:
 			((t: table, value: any) -> ())
 			& ((t: table, pos: number, value: any) -> ()),
-		move: (a1: table, f: number, e: number, t: number, a2: table?) -> (),
+		move: (a1: table, f: number, e: number, t: number, a2: table?) -> table,
 		pack: (...any) -> { n: number, [number]: any },
 		remove: (t: table, pos: number?) -> any?,
 		sort: (t: table, comp: ((any, any) -> boolean)?) -> (),
@@ -115,10 +130,11 @@ type ENV = {
 		isyieldable: () -> boolean,
 		resume: (co: thread, ...any) -> (boolean, ...any),
 		running: () -> thread,
-		status: (co: thread) -> string,
+		status: (co: thread) -> "dead" | "running" | "normal" | "suspended",
 		wrap: (f: function) -> function,
 		yield: (...any) -> ...any,
 		close: (thread: thread) -> (boolean, ...any),
+		finally: (co: thread, callback: (status: "finished" | "error" | "cancelled", ...any) -> ()) -> (),
 	},
 	shared: any,
 	typeof: (value: any) -> string,
@@ -150,6 +166,24 @@ type ENV = {
 	rawlen: (obj: string | table) -> number,
 	rawequal: (v1: any, v2: any) -> boolean,
 	print: (...any) -> (),
+	vector: {
+		create: (x: number, y: number, z: number?) -> vector,
+		magnitude: (vec: vector) -> number,
+		normalize: (vec: vector) -> vector,
+		cross: (vec1: vector, vec2: vector) -> vector,
+		dot: (vec1: vector, vec2: vector) -> number,
+		angle: (vec1: vector, vec2: vector, axis: vector?) -> number,
+		floor: (vec: vector) -> vector,
+		ceil: (vec: vector) -> vector,
+		abs: (vec: vector) -> vector,
+		sign: (vec: vector) -> vector,
+		clamp: (vec: vector, min: vector, max: vector) -> vector,
+		lerp: (vec1: vector, vec2: vector, alpha: number) -> vector,
+		max: (...vector) -> vector,
+		min: (...vector) -> vector,
+		zero: vector,
+		one: vector,
+	},
 	math: {
 		exp: (x: number) -> number,
 		floor: (x: number) -> number,
@@ -159,11 +193,16 @@ type ENV = {
 		ldexp: (m: number, e: number) -> number,
 		log: (x: number, base: number?) -> number,
 		log10: (x: number) -> number,
-		max: (x: number, ...any) -> number,
-		min: (x: number, ...any) -> number,
+		max: (x: number, ...number) -> number,
+		min: (x: number, ...number) -> number,
 		abs: (x: number) -> number,
 		modf: (x: number) -> (number, number),
+		e: number,
+		nan: number,
+		phi: number,
 		pi: number,
+		sqrt2: number,
+		tau: number,
 		pow: (x: number, y: number) -> number,
 		rad: (x: number) -> number,
 		random: (m: number?, n: number?) -> number,
@@ -176,6 +215,11 @@ type ENV = {
 		tanh: (x: number) -> number,
 		clamp: (n: number, min: number, max: number) -> number,
 		noise: (x: number, y: number?, z: number?) -> number,
+		map: (x: number, inmin: number, inmax: number, outmin: number, outmax: number) -> number,
+		lerp: (a: number, b: number, t: number) -> number,
+		isnan: (x: number) -> boolean,
+		isinf: (x: number) -> boolean,
+		isfinite: (x: number) -> boolean,
 		sign: (x: number) -> number,
 		round: (x: number) -> number,
 		asin: (x: number) -> number,
@@ -190,12 +234,15 @@ type ENV = {
 	loadstring: (src: string, chunkname: string?) -> (function?, string?),
 	delay: (delayTime: number?, callback: function) -> (),
 	script: LuaSourceContainer,
-	assert: (value: any, errorMessage: string?) -> any,
+	assert: <T>(value: T, errorMessage: string?) -> T,
 	buffer: {
 		len: (b: buffer) -> number,
 		tostring: (b: buffer) -> string,
+		readbits: (b: buffer, bitOffset: number, bitCount: number) -> number,
 		copy: (target: buffer, targetOffset: number, source: buffer, sourceOffset: number?, count: number?) -> (),
 		fill: (b: buffer, offset: number, value: number, count: number?) -> (),
+		readvectorf32x2: (b: buffer, offset: number) -> vector,
+		readvectorf32x3: (b: buffer, offset: number) -> vector,
 		create: (size: number) -> buffer,
 		readi8: (b: buffer, offset: number) -> number,
 		readu8: (b: buffer, offset: number) -> number,
@@ -216,7 +263,171 @@ type ENV = {
 		fromstring: (str: string) -> buffer,
 		readstring: (b: buffer, offset: number, count: number) -> string,
 		writestring: (b: buffer, offset: number, value: string, count: number?) -> (),
-	}
+		writebits: (b: buffer, bitOffset: number, bitCount: number, value: number) -> (),
+		writevectorf32x2: (b: buffer, offset: number, value: vector) -> (),
+		writevectorf32x3: (b: buffer, offset: number, value: vector) -> (),
+	},
+
+	-- // Environment
+    getgenv: () -> {[string]: any},
+    getrenv: () -> {[string]: any},
+    getreg: () -> {[any]: any},
+    getgc: (includeTables: boolean?) -> {any},
+    getinstances: () -> {Instance},
+    getnilinstances: () -> {Instance},
+    getscripts: () -> {LuaSourceContainer},
+    getrunningscripts: () -> {LuaSourceContainer},
+    getloadedmodules: () -> {ModuleScript},
+    gethui: () -> Instance,
+    identifyexecutor: () -> (string, string?),
+    getexecutorname: () -> string,
+
+	-- // Closure
+    checkcaller: () -> boolean,
+    isexecutorclosure: (func: function) -> boolean,
+    isnewcclosure: (func: function) -> boolean,
+    isfunctionhooked: (func: function) -> boolean,
+    checkclosure: (func: function) -> boolean,
+    islclosure: (func: function) -> boolean,
+    iscclosure: (func: function) -> boolean,
+    newcclosure: (func: function) -> function,
+    clonefunction: (func: function) -> function,
+    cloneclosure: (func: function) -> function,
+    hookfunction: (func: function, hook: function) -> function,
+    replaceclosure: (func: function, replacement: function) -> (),
+    restorefunction: (func: function) -> (),
+
+	-- // Filesystem
+    readfile: (path: string) -> string,
+    writefile: (path: string, content: string) -> (),
+    appendfile: (path: string, content: string) -> (),
+    listfiles: (path: string) -> {string},
+    isfile: (path: string) -> boolean,
+    isfolder: (path: string) -> boolean,
+    makefolder: (path: string) -> (),
+    delfolder: (path: string) -> (),
+    delfile: (path: string) -> (),
+    loadfile: (path: string, chunkname: string?) -> (function?, string?),
+
+	-- // Instance
+    gethiddenproperty: (instance: Instance, property: string) -> (any, boolean),
+    gethiddenproperties: (instance: Instance) -> {[string]: any},
+    isscriptable: (instance: Instance, property: string) -> boolean,
+    setscriptable: (instance: Instance, property: string, scriptable: boolean) -> boolean,
+    sethiddenproperty: (instance: Instance, property: string, value: any) -> boolean,
+    getproperties: (instance: Instance) -> {[string]: any},
+    getcallbackvalue: (instance: Instance, property: string) -> function,
+    getconnections: (signal: RBXScriptSignal) -> {any},
+    cloneref: <T>(object: T) -> T,
+    compareinstances: (instance1: Instance, instance2: Instance) -> boolean,
+
+    -- // Cache
+    cache: {
+        invalidate: (instance: Instance) -> (),
+        iscached: (instance: Instance) -> boolean,
+        replace: (old: Instance, new: Instance) -> (),
+    },
+
+    -- // Metatable
+    getrawmetatable: (object: any) -> {[any]: any},
+    setrawmetatable: (object: any, metatable: table) -> table,
+    setreadonly: (object: table, readonly: boolean) -> (),
+    isreadonly: (object: table) -> boolean,
+    iswriteable: (object: table) -> boolean,
+    iswritable: (object: table) -> boolean,
+    makewriteable: (object: table) -> (),
+    makewritable: (object: table) -> (),
+    makereadonly: (object: table) -> (),
+    hookmetamethod: (object: any, metamethod: string, hook: function) -> function,
+    getnamecallmethod: () -> string,
+    setnamecallmethod: (method: string) -> (),
+
+    -- // Thread
+    getthreadidentity: () -> number,
+    setthreadidentity: (identity: number) -> (),
+    getidentity: () -> number,
+    setidentity: (identity: number) -> (),
+
+    -- // Input
+    isrbxactive: () -> boolean,
+    mouse1click: () -> (),
+    mouse1press: () -> (),
+    mouse1release: () -> (),
+    mouse2click: () -> (),
+    mouse2press: () -> (),
+    mouse2release: () -> (),
+    mousemoveabs: (x: number, y: number) -> (),
+    mousemoverel: (x: number, y: number) -> (),
+    mousescroll: (delta: number) -> (),
+    keypress: (key: number) -> (),
+    keyrelease: (key: number) -> (),
+    fireclickdetector: (detector: ClickDetector, distance: number?, event: string?) -> (),
+    fireproximityprompt: (prompt: ProximityPrompt) -> (),
+    firetouchinterest: (part1: BasePart, part2: BasePart, toggle: number) -> (),
+
+    -- // Signals
+    firesignal: (signal: RBXScriptSignal, ...any) -> (),
+    replicatesignal: (signal: RBXScriptSignal, ...any) -> (),
+    cansignalreplicate: (signal: RBXScriptSignal) -> boolean,
+    getsignalarguments: (signal: RBXScriptSignal) -> {string},
+    getsignalargumentsinfo: (signal: RBXScriptSignal) -> {{Type: string, Name: string}},
+    getsignalwhitelist: () -> {{Event: string, Parent: string}},
+
+    -- // OTH
+    oth: {
+        hook: (target: function, callback: function) -> function,
+        unhook: (target: function) -> boolean,
+        get_root_callback: (target: function) -> function,
+        is_hook_thread: () -> boolean,
+        get_original_thread: () -> thread?,
+    },
+
+    -- // Network
+    request: (options: UNC_REQUEST_OPTIONS) -> UNC_REQUEST_RESPONSE,
+    http_request: (options: UNC_REQUEST_OPTIONS) -> UNC_REQUEST_RESPONSE,
+    get: (url: string) -> string,
+    post: (url: string, data: string, contentType: string?) -> string,
+
+    -- // Script
+    getscripthash: (script: LuaSourceContainer) -> string,
+    decompile: (script: LuaSourceContainer) -> string,
+    getsenv: (script: LuaSourceContainer) -> {[string]: any},
+    getmodules: () -> {ModuleScript},
+    getscriptbytecode: (script: LuaSourceContainer) -> string,
+    getscriptfromthread: (thread: thread) -> LuaSourceContainer?,
+    getscriptclosure: (script: ModuleScript) -> function,
+    getscriptfunction: (script: ModuleScript) -> function,
+
+    -- // Misc
+    setclipboard: (content: string) -> (),
+    getclipboard: () -> string,
+    queue_on_teleport: (source: string) -> (),
+    queueonteleport: (source: string) -> (),
+    getcustomasset: (path: string) -> string,
+    getsynasset: (path: string) -> string,
+    setfpscap: (fps: number) -> (),
+    getfpscap: () -> number,
+    getping: () -> number,
+    getcallingscript: () -> LuaSourceContainer?,
+    isnetworkowner: (part: BasePart) -> boolean,
+    setsimulationradius: (radius: number, maxRadius: number?) -> (),
+    getsimulationradius: () -> number,
+
+    -- // Crypt
+    crypt: {
+        base64encode: (data: string) -> string,
+        base64decode: (data: string) -> string,
+        encrypt: (data: string, key: string, iv: string?) -> (string, string),
+        decrypt: (data: string, key: string, iv: string) -> string,
+        generatekey: (length: number?) -> string,
+        generatebytes: (size: number) -> string,
+        hash: (data: string, algorithm: string?) -> string,
+    },
+
+    -- // WebSocket
+    WebSocket: {
+        connect: (url: string) -> any,
+    },
 }
 
 type DateTypeArg = {
@@ -241,4 +452,21 @@ type DateTypeResult = {
 	wday: number,
 	yday: number,
 	year: number,
+}
+
+type UNC_REQUEST_OPTIONS = {
+    Url: string,
+    Method: string?,
+    Headers: {[string]: string}?,
+    Body: string?,
+    Cookies: {[string]: string}?,
+    Timeout: number?,
+}
+
+type UNC_REQUEST_RESPONSE = {
+    Success: boolean,
+    StatusCode: number,
+    StatusMessage: string,
+    Headers: {[string]: string},
+    Body: string,
 }

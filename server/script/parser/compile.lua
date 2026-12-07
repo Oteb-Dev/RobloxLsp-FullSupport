@@ -316,6 +316,13 @@ local vmMap = {
         Compile(obj.value, obj)
         local loc = guide.getLocal(obj, obj[1], obj.start)
         if loc then
+            if loc.isConst then
+                PushError {
+                    type   = 'SET_CONST',
+                    start  = obj.start,
+                    finish = obj.finish,
+                }
+            end
             obj.type = 'setlocal'
             obj.loc  = loc
             addRef(loc, obj)
@@ -359,14 +366,26 @@ local vmMap = {
         Compile(obj.typeAnn, obj)
     end,
     ["ifexp"] = function (obj)
+        local lastBlock = Block
+        Block = obj
         Compile(obj.filter, obj)
         for i = 1, #obj do
             Compile(obj[i], obj)
         end
+        if Block.locals then
+            LocalCount = LocalCount - #Block.locals
+        end
+        Block = lastBlock
     end,
     ["elseifexp"] = function (obj)
+        local lastBlock = Block
+        Block = obj
         Compile(obj.filter, obj)
         Compile(obj[1], obj)
+        if Block.locals then
+            LocalCount = LocalCount - #Block.locals
+        end
+        Block = lastBlock
     end,
     ['type.alias'] = function (obj)
         if Block then

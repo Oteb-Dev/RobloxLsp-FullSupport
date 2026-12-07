@@ -112,6 +112,7 @@ AND         <-  Sp {'and'}    Cut
 BREAK       <-  Sp 'break'    Cut
 FALSE       <-  Sp 'false'    Cut
 LOCAL       <-  Sp 'local'    Cut
+CONST       <-  Sp 'const'    Cut
 NIL         <-  Sp 'nil'      Cut
 NOT         <-  Sp 'not'      Cut
 OR          <-  Sp {'or'}     Cut
@@ -316,6 +317,13 @@ ExpUnit     <-  Nil
             /   IfExp
             /   Simple
 
+IfCondition <-  ConditionLocal
+            /   DirtyExp
+
+ConditionLocal
+            <-  Sp ({} (LOCAL %false / CONST %true) Name TypeAnn? NeedAssign DirtyExp {})
+            ->  ConditionLocal
+
 Simple      <-  {| Prefix (Sp Suffix)* |}
             ->  Simple
 Prefix      <-  Sp ({} PL DirtyExp DirtyPR {})
@@ -395,10 +403,10 @@ FuncArg     <-  DOTS DotsTypeAnn?
             /   Name TypeAnn?
             /   COMMA
 
-IfExp       <-  Sp (IF DirtyExp (THEN / {} -> MissThen) DirtyExp {| ElseIfExp* |} (ELSE / {} -> MissElse) DirtyExp {})
+IfExp       <-  Sp (IF IfCondition (THEN / {} -> MissThen) DirtyExp {| ElseIfExp* |} (ELSE / {} -> MissElse) DirtyExp {})
             ->  IfExp
 
-ElseIfExp   <-  Sp (ELSEIF DirtyExp (THEN / {} -> MissThen) DirtyExp {})
+ElseIfExp   <-  Sp (ELSEIF IfCondition (THEN / {} -> MissThen) DirtyExp {})
             ->  ElseIfExp
 
 -- 纯占位，修改了 `relabel.lua` 使重复定义不抛错
@@ -560,9 +568,9 @@ IfHead      <-  Sp (IfPart     {}) -> IfBlock
             /   Sp (ElsePart   {}) -> ElseBlock
 IfBody      <-  Sp (ElseIfPart {}) -> ElseIfBlock
             /   Sp (ElsePart   {}) -> ElseBlock
-IfPart      <-  IF DirtyExp NeedThen
+IfPart      <-  IF IfCondition NeedThen
                     {| (!ELSEIF !ELSE !END Action)* |}
-ElseIfPart  <-  ELSEIF DirtyExp NeedThen
+ElseIfPart  <-  ELSEIF IfCondition NeedThen
                     {| (!ELSEIF !ELSE !END Action)* |}
 ElsePart    <-  ELSE
                     {| (!ELSEIF !ELSE !END Action)* |}
@@ -590,7 +598,7 @@ InExpList   <-  ({} {| (COMMA / !DO !DO !END Exp->NoNil)*  |} {})
 
 While       <-  WhileBody
             ->  While
-WhileBody   <-  WHILE DirtyExp NeedDo
+WhileBody   <-  WHILE IfCondition NeedDo
                     {| (!END Action)* |}
                 NeedEnd
 
@@ -600,7 +608,7 @@ RepeatBody  <-  REPEAT
                     {| (!UNTIL Action)* |}
                 NeedUntil DirtyExp
 
-Local       <-  Sp ({} LOCAL LocalNameList ((AssignOrEQ ExpList) / %nil) {})
+Local       <-  Sp ({} (LOCAL %false / CONST %true) LocalNameList ((AssignOrEQ ExpList) / %nil) {})
             ->  Local
 Set         <-  Sp ({} SimpleList AssignOrEQ {} ExpList {}) 
             ->  Set
@@ -620,7 +628,7 @@ Call        <-  Simple
             ->  SimpleCall
 
 LocalFunction
-            <-  Sp ({} LOCAL Function)
+            <-  Sp ({} (LOCAL %false / CONST %true) Function)
             ->  LocalFunction
 ]]
 

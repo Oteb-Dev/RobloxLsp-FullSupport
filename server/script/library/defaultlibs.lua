@@ -21,6 +21,7 @@ m.primitiveTypes = {
     ["function"] = true,
     ["symbol"] = true,
     ["buffer"] = true,
+    ["vector"] = true,
     ["unknown"] = true,
     ["never"] = true
 }

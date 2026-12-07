@@ -41,6 +41,7 @@ end",
     {'break'},
     {'else'},
     {'continue'},
+    {'const'},
     {'elseif', function (info, results)
         if info.text:find('^%s*then', info.offset + 1)
         or info.text:find('^%s*do', info.offset + 1) then

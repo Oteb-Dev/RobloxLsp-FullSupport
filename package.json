@@ -3,7 +3,7 @@
 		"onLanguage:lua",
 		"workspaceContains:/*.project.json"
 	],
-	"author": "Nightrains",
+	"author": "Nightrains (Modded by Oteb",
 	"capabilities": {
 		"untrustedWorkspaces": {
 			"description": "",
@@ -1347,8 +1347,8 @@
 			}
 		]
 	},
-	"description": "Roblox Luau Language Server.",
-	"displayName": "Roblox LSP",
+	"description": "Full-support Roblox and Luau language server.",
+	"displayName": "RobloxLsp — FulSupport",
 	"engines": {
 		"vscode": "^1.60.0"
 	},
@@ -1362,11 +1362,16 @@
 	"main": "./client/out/extension",
 	"name": "robloxlsp",
 	"publisher": "Nightrains",
+	"dependencies": {
+		"express": "^4.17.1",
+		"node-fetch": "^2.6.1",
+		"vscode-languageclient": "8.0.2"
+	},
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/NightrainsRbx/RobloxLsp"
 	},
-	"version": "1.6.8",
+	"version": "1.7.0",
 	"__metadata": {
 		"id": "169d2b9c-69d2-482a-aee2-ea6c33ed4e89",
 		"publisherId": "e1e7384e-2406-4940-a937-5fad58f8815e",

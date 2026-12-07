@@ -3,7 +3,7 @@
 	"name": "Roblox Lua/Luau",
 	"patterns": [
 		{
-			"begin": "\\b(?:(local)\\s*)?(function)\\s*([a-zA-Z_]\\w*(?:[.:]([a-zA-Z_]\\w*))*)?\\s*(\\<[\\w\\s\\,]*\\>)?\\s*\\(",
+			"begin": "\\b(?:(local|const)\\s*)?(function)\\s*([a-zA-Z_]\\w*(?:[.:]([a-zA-Z_]\\w*))*)?\\s*(\\<[\\w\\s\\,]*\\>)?\\s*\\(",
 			"end": "\\)(?:\\s*(:)\\s*(.+?)(?=\\s*\\b(?:([^\\w.,<])|\\)>)\\s*\\w|\\s*)$)?",
 			"beginCaptures": {
 				"1": {
@@ -78,7 +78,7 @@
 			"name": "meta.function.lua"
 		},
 		{
-			"begin": "\\b(?:(local)\\s+\\b)",
+			"begin": "\\b(?:(local|const)\\s+\\b)",
 			"end": "(?=\\s*do\\b|\\s*[=;]|\\s*$)",
 			"beginCaptures": {
 				"1": {

@@ -247,16 +247,14 @@ function m.doDiagnostic(uri)
     return #ast.errs == 0
 end
 
-function m.refresh(uri, diagRequires)
+function m.refresh(uri)
     if not m._start then
         return
     end
     await.call(function ()
         await.delay()
         if uri then
-            if m.doDiagnostic(uri) and not m.diagnosingAll and diagRequires then
-                m.diagnosticsRequires(uri)
-            end
+            m.doDiagnostic(uri)
         end
     end, 'files.version')
 end
@@ -306,45 +304,6 @@ local function askForDisable()
             }
         })
     end
-end
-
-function m.diagnosticsRequires(reqUri)
-    if (ws.isIgnored(reqUri) and not files.isOpen(reqUri)) then
-        return
-    end
-    if not m._start then
-        return
-    end
-    local delay = config.config.diagnostics.workspaceDelay / 1000
-    if delay < 0 then
-        return
-    end
-    await.close 'diagnosticsAll'
-    await.call(function ()
-        await.sleep(delay)
-        m.diagnosticsAllClock = os.clock()
-        local clock = os.clock()
-        local bar <close> = progress.create(lang.script.WORKSPACE_DIAGNOSTIC, 1)
-        local cancelled
-        bar:onCancel(function ()
-            log.debug('Cancel workspace diagnostics')
-            cancelled = true
-            askForDisable()
-        end)
-        local uris = files.getRequiring(reqUri, true)
-        for i, uri in ipairs(uris) do
-            bar:setMessage(('%d/%d'):format(i, #uris))
-            bar:setPercentage(i / #uris * 100)
-            m.doDiagnostic(uri)
-            await.delay()
-            if cancelled then
-                log.debug('Break workspace diagnostics')
-                break
-            end
-        end
-        bar:remove()
-        log.debug('全文诊断耗时：', os.clock() - clock)
-    end, 'files.version', 'diagnosticsAll')
 end
 
 function m.diagnosticsAll()
@@ -448,7 +407,7 @@ files.watch(function (ev, uri)
         end
     elseif ev == 'save' then
         if ws.isReady() then
-            m.refresh(uri, true)
+            m.refresh(uri)
         end
     end
 end)

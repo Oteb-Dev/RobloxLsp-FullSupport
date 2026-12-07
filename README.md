@@ -1,4 +1,8 @@
-# Roblox Luau Language Server
+# RobloxLsp — FulSupport
+
+**Version 1.7.0**
+
+RobloxLsp — FulSupport is a full-featured Roblox and Luau language server for VS Code, based on [lua-language-server](https://github.com/sumneko/lua-language-server).
 
 [Original Project](https://github.com/sumneko/lua-language-server) by [sumneko](https://github.com/sumneko)
 
@@ -15,7 +19,33 @@ https://devforum.roblox.com/t/roblox-lsp-full-intellisense-for-roblox-and-luau/7
 Roblox OS Community Discord Server: https://discord.gg/c4nPcZHwFU
 
 ## Alternatives
-This project doesn't support Luau static typing and never will, you should always prefer [Luau Language Server](https://marketplace.visualstudio.com/items?itemName=JohnnyMorganz.luau-lsp) for that.
+This extension includes experimental Luau type checking. For the most complete Luau type analysis, use [Luau Language Server](https://marketplace.visualstudio.com/items?itemName=JohnnyMorganz.luau-lsp).
+
+## Version 1.7.0
+
+### Added
+
+- Expanded Luau parsing and syntax support.
+- Support for `const` declarations and `const function` syntax highlighting.
+- Support for the `vector` primitive and Luau vector library signatures.
+- Expanded Roblox and Luau global library definitions.
+- Added support for common executor APIs, including buffer, cryptography, filesystem, instance, cache, metatable, thread, input, signal, network, script, clipboard, and WebSocket definitions.
+- Scriptable Roblox services are now included in `GetService` completion.
+- Improved API update handling with JSON validation and a reload prompt after a successful refresh.
+
+### Improved
+
+- Luau type annotations and aliases.
+- Function types and generic type support.
+- `continue`, compound assignments, if-expressions, string interpolation, and condition bindings.
+- Workspace diagnostics now run without cascading diagnostics through every required file.
+- The API refresh process validates downloaded data before replacing bundled files.
+- Workspace diagnostic documentation now clearly describes startup, reload, and setting-change behavior.
+
+### Experimental support
+
+- Luau `const` bindings and condition bindings are supported, but condition-binding syntax remains behind experimental feature flags in upstream Luau.
+- Experimental Luau type checking is available through the extension settings.
 
 ## Features
 
@@ -41,6 +71,33 @@ This project doesn't support Luau static typing and never will, you should alway
 - Code Action
 - Multi Workspace
 - Semantic Tokens
+
+## Supported Luau and Roblox areas
+
+- Roblox environment and standard library definitions
+- Roblox API classes, properties, events, callbacks, enums, and documented functions
+- Luau primitive types, including `vector`
+- Luau type annotations, aliases, function types, generic types, and singleton types
+- `continue`, compound assignments, if-expressions, and string interpolation
+- `const` declarations and condition bindings
+- Rojo projects, source maps, and multi-workspace setups
+- Roact, Rodux, TestEz, and suggested module imports
+- Deprecated member filtering and external library detection
+- Roblox Studio plugin server integration
+- Scriptable service completion and `GetService` auto-import
+- API-Dump and API-Docs auto-update from the Roblox Client Tracker
+- Executor/global library definitions for tools that expose Luau APIs
+
+## Supported diagnostics
+
+- Syntax diagnostics
+- Luau type-checking diagnostics
+- Workspace diagnostics
+- Open-file and workspace-level diagnostic modes
+- Configurable diagnostic severity and workspace refresh behavior
+- Inlay hints for parameter names and variable, return, and assignment types
+
+The parser supports Luau syntax including type annotations and aliases, function types, `continue`, compound assignments, if-expressions, string interpolation, `const` bindings, and condition bindings such as `if local value = expression then` and `while local value = expression do`. Const bindings are immutable and require an initializer. Condition-binding syntax is still behind experimental feature flags in upstream Luau. Global definitions include documented Roblox Luau functions and types, and the bundled Roblox API data is refreshed from Roblox Client Tracker when a newer API version is available. `GetService` completion includes scriptable services from that API data.
 
 ### Preview
 

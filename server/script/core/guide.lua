@@ -40,6 +40,8 @@ local blockTypes = {
     ['ifblock']     = true,
     ['elseblock']   = true,
     ['elseifblock'] = true,
+    ['ifexp']        = true,
+    ['elseifexp']    = true,
     ['main']        = true,
 }
 
@@ -447,7 +449,7 @@ function m.getLocal(block, name, pos)
             if loc.effect > pos then
                 break
             end
-            if loc[1] == name then
+            if loc[1] == name and (not loc.scopeFinish or loc.scopeFinish >= pos) then
                 if not res or res.effect < loc.effect then
                     res = loc
                 end
